@@ -24,6 +24,19 @@ This produces the Jar file extremem.jar in the src/main/java subdirectory.
 
 Command-line arguments configure Extremem to represent different combinations of workload requirements.  Various command-line arguments are described below, in approximate chronological order as to their relevance during execution of each Extremem simulation.  In each case, the sample argument display sets the argument to its default value.  Though not described explicitly in the descriptions of each argument below, larger data sizes generally result in lower cache locality, which will generally decrease workoad throughput.
 
+### *-dConfigurationFile=<file>*
+
+Reads additional configuration arguments from the named file instead of listing them all on the command line, which simplifies capturing, sharing, and repeating a workload configuration.  Each non-empty line of the file holds a single `Keyword=value` assignment, with an optional leading `-d` so that command-line arguments can be pasted directly into the file.  Blank lines and lines whose first non-blank character is `#` are ignored, so a configuration file can be commented.  Assignments are applied in the order encountered: an assignment that appears later (within the file, or on the command line following the `-dConfigurationFile` argument) overrides an earlier assignment of the same keyword.  A configuration file may not itself contain a `ConfigurationFile` assignment.
+
+For example, given a file named `baseline.config` containing:
+```
+# Baseline workload
+NumCustomers=10000
+NumProducts=20000
+SimulationDuration=10m
+```
+the simulation can be run with `java -jar src/main/java/extremem.jar -dConfigurationFile=baseline.config`, and an individual value can be overridden with e.g. `java -jar src/main/java/extremem.jar -dConfigurationFile=baseline.config -dSimulationDuration=20m`.
+
 ### *-dFastAndFurious=false*
 
 In the default Extremem configuration, the shared Customers and Products in-memory databases are each protected by a global

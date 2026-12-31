@@ -3,6 +3,9 @@
 
 package com.amazon.corretto.benchmark.extremem;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
 import java.util.List;
@@ -408,7 +411,8 @@ class Configuration {
     for (int i = 0; i < time_patterns.length; i++)
       System.err.println("  -d" + time_patterns[i] + "=<time>");
     for (int i = 0; i < name_patterns.length; i++)
-      System.err.println("  -d" + time_patterns[i] + "=<name>");
+      System.err.println("  -d" + name_patterns[i] + "=<name>");
+    System.err.println("  -dConfigurationFile=<file>");
     System.err.println ("   where <time> is an unsigned integer followed by:");
     System.err.println ("     ms (for milliseconds)");
     System.err.println ("     s (for seconds)");
@@ -905,35 +909,80 @@ class Configuration {
         int len = arg.length();
         Util.ephemeralString(t, len);
 
-        int eokw = arg.indexOf("=");
-        if (eokw < 0)
-          usage("Command-line arguments must include \"=\"");
-        String keyword = arg.substring(0, eokw);
-        String value = arg.substring(eokw + 1);
+        // ConfigurationFile expands the named file inline.
+        parseAssignment(t, arg, true);
 
-        // Account for creation of keyword and value
-        Util.ephemeralString(t, keyword.length());
-        Util.ephemeralString(t, value.length());
-
-        int match;
-        if ((match = searchPatterns(boolean_patterns, keyword)) >= 0)
-          doBooleanArg(match, keyword, value);
-        else if ((match = searchPatterns(uint_patterns, keyword)) >= 0)
-          doUintArg(match, keyword, value);
-        else if ((match = searchPatterns(float_patterns, keyword)) >= 0)
-          doFloatArg(match, keyword, value);
-        else if ((match = searchPatterns(time_patterns, keyword)) >= 0)
-          doTimeArg(t, match, keyword, value);
-        else if ((match = searchPatterns(name_patterns, keyword)) >= 0)
-          doNameArg(t, match, keyword, value);
-        else
-          usage("Unrecognized option name: " + keyword);
-
-        // Account for garbage of arg, keyword, value.  Keyword and value
-        // sum to one less than length of arg because '=' is excluded.
-        Util.abandonEphemeralStrings(t, 3, len + (len - 1));
+        Util.abandonEphemeralString(t, len);
       } else
         usage("Command-line arguments must begin with -d");
+    }
+  }
+
+  // Apply one "keyword=value" assignment (leading "-d" already stripped).
+  // ConfigurationFile is expanded only when allow_config_file is true.
+  private void parseAssignment(ExtrememThread t, String assignment,
+                               boolean allow_config_file) {
+    int eokw = assignment.indexOf("=");
+    if (eokw < 0)
+      usage("Configuration arguments must include \"=\"");
+    String keyword = assignment.substring(0, eokw);
+    String value = assignment.substring(eokw + 1);
+
+    // Account for creation of keyword and value
+    Util.ephemeralString(t, keyword.length());
+    Util.ephemeralString(t, value.length());
+
+    int match;
+    if (keyword.equals("ConfigurationFile")) {
+      if (allow_config_file)
+        parseConfigurationFile(t, value);
+      else
+        usage("ConfigurationFile may not be nested within a "
+              + "configuration file");
+    } else if ((match = searchPatterns(boolean_patterns, keyword)) >= 0)
+      doBooleanArg(match, keyword, value);
+    else if ((match = searchPatterns(uint_patterns, keyword)) >= 0)
+      doUintArg(match, keyword, value);
+    else if ((match = searchPatterns(float_patterns, keyword)) >= 0)
+      doFloatArg(match, keyword, value);
+    else if ((match = searchPatterns(time_patterns, keyword)) >= 0)
+      doTimeArg(t, match, keyword, value);
+    else if ((match = searchPatterns(name_patterns, keyword)) >= 0)
+      doNameArg(t, match, keyword, value);
+    else
+      usage("Unrecognized option name: " + keyword);
+
+    // Account for garbage of keyword and value.
+    Util.abandonEphemeralStrings(t, 2, keyword.length() + value.length());
+  }
+
+  // Apply assignments from a file: one "keyword=value" per line, optional
+  // leading "-d", '#' comments and blank lines ignored.  Later assignments
+  // override earlier ones.
+  private void parseConfigurationFile(ExtrememThread t, String file_name) {
+    // Startup-only read; ephemeral allocations here are not accounted,
+    // as in the Words constructor.
+    BufferedReader br = null;
+    try {
+      br = new BufferedReader(new FileReader(file_name));
+      String line;
+      while ((line = br.readLine()) != null) {
+        line = line.trim();
+        if (line.length() == 0 || line.charAt(0) == '#')
+          continue;
+        if (line.startsWith("-d"))
+          line = line.substring(2);
+        parseAssignment(t, line, false);
+      }
+    } catch (IOException x) {
+      usage("Cannot read ConfigurationFile: " + file_name);
+    } finally {
+      try {
+        if (br != null)
+          br.close();
+      } catch (IOException x) {
+        ;                       // ignore errors while closing
+      }
     }
   }
 

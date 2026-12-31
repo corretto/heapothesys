@@ -20,6 +20,13 @@ make clean install
 ```
 This produces the Jar file extremem.jar in the src/main/java subdirectory.
 
+## Testing
+Extremem has a JUnit 5 regression suite, built and run with [Maven]:
+```
+mvn -B package --file pom.xml
+```
+This compiles the sources and runs the unit tests (also run on every pull request by the GitHub Actions workflow). The suite covers the foundational, deterministic building blocks of the workload: relative-time arithmetic (`RelativeTime`), the segmented array abstractions (`Arraylet`, `ArrayletOflong`), and the memory-accounting hash set (`ExtrememHashSet`). Add new tests under `src/test/java/com/amazon/corretto/benchmark/extremem/`; `ExtrememTestSupport.accountingThread()` supplies the `ExtrememThread` that most Extremem objects require for memory accounting.
+
 ## Command-Line Arguments
 
 Command-line arguments configure Extremem to represent different combinations of workload requirements.  Various command-line arguments are described below, in approximate chronological order as to their relevance during execution of each Extremem simulation.  In each case, the sample argument display sets the argument to its default value.  Though not described explicitly in the descriptions of each argument below, larger data sizes generally result in lower cache locality, which will generally decrease workoad throughput.

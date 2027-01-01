@@ -544,123 +544,28 @@ class Util {
    * Memory accounting utilities for String
    */
 
-  // How many decimal digits required to represent val?  val assumed >= 0.
+  // Return the number of decimal digits required to represent val.
+  // val is assumed to be non-negative.  (Long.MAX_VALUE has 19 digits.)
   static int decimalDigits(long val) {
-    final int BitsInLong = 64;
-    int leading_zeros = Long.numberOfLeadingZeros(val);
-    // base 2 log of val is >= log2floor and < log2floor + 1
-    int log2floor = (BitsInLong - 1) - leading_zeros;
-    // divide log2floor by 3.322 to obtain log10floor, where
-    // base 10 log f val is >= log10floor and < log10floor + 1
-    // (because 2^3.322 = 10)
-
-    // Since we are dividing by a number smaller than 3.322, our
-    // log10floor_approximation may be > log10floor.  So it's possible
-    // that log10(val) is actually smaller than log10floor_approximation.
-    int log10floor_approximation = log2floor / 3;
-
-    switch (log10floor_approximation) {
-      case 0:
-        // if (val == 7), log2floor = 2, log10floor_approximation = 0
-        return 1;
-      case 1:
-        // if (val == 8), log2floor = 3, log10floor_approximation = 1
-        // if (val == 9), log2floor = 3, log10floor_approximation = 1
-        // if (val == 10), log2floor = 3, log10floor_approximation = 1
-        // if (val == 32), log2floor = 4, log10floor_approximation = 1
-        // if (val == 64), log2floor = 5, log10floor_approximation = 1
-        // if (val == 99), log2floor = 5, log10floor_approximation = 1
-        // if (val == 100), log2floor = 5, log10floor_approximation = 1
-        return (val < 10) ? 1: ((val < 100)? 2: 3);
-      case 2:
-        // if (val == 128, log2floor = 6, log10floor_approximation = 2
-        // if (val == 256, log2floor = 7, log10floor_approximation = 2
-        // if (val == 512, log2floor = 8, log10floor_approximation = 2
-        // if (val == 999), log2floor = 8, log10floor_approximation = 2
-        // if (val == 1000), log2floor = 8, log10floor_approximation = 2
-      case 3:
-        // if (val == 1024, log2floor = 9, log10floor_approximation = 3
-        // if (val == 2048, log2floor = 10, log10floor_approximation = 3
-        // if (val == 4096, log2floor = 11, log10floor_approximation = 3
-        return (val < 1000)? 3: 4;
-      case 4:
-        // if (val == 8,192, log2floor = 12, log10floor_approximation = 4
-        // if (val == 17,384, log2floor = 13, log10floor_approximation = 4
-        // if (val == 32,768, log2floor = 14, log10floor_approximation = 4
-        return (val < 10000)? 4: 5;
-      case 5:
-        // if (val == 65,536, log2floor = 15, log10floor_approximation = 5
-        // if (val == 131,072, log2floor = 16, log10floor_approximation = 5
-        // if (val == 262,144, log2floor = 17, log10floor_approximation = 5
-        return (val < 100000)? 5: 6;
-      case 6:
-        // if (val == 524,288, log2floor = 18, log10floor_approximation = 6
-        // if (val == 1,048,576, log2floor = 19, log10floor_approximation = 6
-        // if (val == 2,097,152, log2floor = 20, log10floor_approximation = 6
-        return (val < 1000000L)? 6: 7;
-      case 7:
-        // if (val ==  4,194,304, log2floor = 21, log10floor_approximation = 7
-        // if (val ==  8,388,608, log2floor = 22, log10floor_approximation = 7
-        // if (val == 16,777,216, log2floor = 23, log10floor_approximation = 7
-        return (val < 10000000L)? 7: 8;
-      case 8:
-        // if (val ==  33,554,432, log2floor = 24, log10floor_approximation = 8
-        // if (val ==  67,108,864, log2floor = 25, log10floor_approximation = 8
-        // if (val == 134,217,728, log2floor = 26, log10floor_approximation = 8
-        return (val < 100000000L)? 8: 9;
-      case 9:
-        // if (val ==   268,435,456, log2floor = 27, log10floor_approx = 9
-        // if (val ==   536,870,912, log2floor = 28, log10floor_approx = 9
-        // if (val == 1,073,741,824, log2floor = 29, log10floor_approx = 9
-        return (val < 1000000000L)? 9: 10;
-      case 10:
-        // if (val == 2,147,483,648, log2floor = 30, log10floor_approx = 10
-        // if (val == 4,294,967,296, log2floor = 31, log10floor_approx = 10
-        // if (val == 8,589,934,592, log2floor = 32, log10floor_approx = 10
-        return (val < 10000000000L)? 10: 11;
-      case 11:
-        // if (val == 17,179,869,184, log2floor = 33, log10floor_approx = 11
-        // if (val == 34,359,738,368, log2floor = 34, log10floor_approx = 11
-        // if (val == 68,719,476,736, log2floor = 35, log10floor_approx = 11
-        return (val < 10000000000L)? 11: 12;
-      case 12:
-        // if (val == 137,438,953,472, log2floor = 36, log10floor_approx = 12
-        // if (val == 274,877,906,944, log2floor = 37, log10floor_approx = 12
-        // if (val == 549,755,813,888, log2floor = 38, log10floor_approx = 12
-        return (val < 100000000000L)? 12: 13;
-      case 13:;
-        // if val == 1,099,511,627,776, log2floor = 39, log10floor_approx = 13
-        // if val == 2,199,023,255,552, log2floor = 40, log10floor_approx = 13
-        // if val == 4,398,046,511,104, log2floor = 41, log10floor_approx = 13
-        return 13;
-      case 14:
-        // if val ==  8,796,093,022,208, log2floor = 42, log10floor = 14
-        // if val == 17,592,186,044,416, log2floor = 43, log10floor = 14
-        // if val == 35,184,372,088,832, log2floor = 44, log10floor = 14
-        return (val < 10000000000000L)? 14: 15;
-      case 15:
-        // if val ==  70,368,744,177,664, log2floor = 45, log10floor = 15
-        // if val == 140,737,488,355,328, log2floor = 46, log10floor = 15
-        // if val == 281,474,976,710,656, log2floor = 47, log10floor = 15
-        return (val < 10000000000000L)? 15: 16;
-      case 16:
-        // This and following cases not fully analyzed.  Assume the pattern
-        // continues as established above.  At worse, I am off-by-one
-        // in the tabulation of String data elements allocated.
-        return (val < 100000000000000L)? 16: 17;
-      case 17:
-        return (val < 1000000000000000L)? 17: 18;
-      case 18:
-        return (val < 10000000000000000L)? 18: 19;
-      case 19:
-        return (val < 10000000000000000L)? 19: 20;
-      case 20:
-        return (val < 100000000000000000L)? 20: 21;
-      case 21:
-        return (val < 1000000000000000000L)? 21: 22;
-      default:
-        return 22;
-    }
+    if (val < 10L) return 1;
+    if (val < 100L) return 2;
+    if (val < 1000L) return 3;
+    if (val < 10000L) return 4;
+    if (val < 100000L) return 5;
+    if (val < 1000000L) return 6;
+    if (val < 10000000L) return 7;
+    if (val < 100000000L) return 8;
+    if (val < 1000000000L) return 9;
+    if (val < 10000000000L) return 10;
+    if (val < 100000000000L) return 11;
+    if (val < 1000000000000L) return 12;
+    if (val < 10000000000000L) return 13;
+    if (val < 100000000000000L) return 14;
+    if (val < 1000000000000000L) return 15;
+    if (val < 10000000000000000L) return 16;
+    if (val < 100000000000000000L) return 17;
+    if (val < 1000000000000000000L) return 18;
+    return 19;
   }
 
   static void abandonNonEphemeralString(ExtrememThread t,

@@ -938,11 +938,11 @@ class Configuration {
   }
 
   int DictionarySize() {
-    return DictionarySize();
+    return DictionarySize;
   }
 
   String DictionaryFile() {
-    return DictionaryFile();
+    return DictionaryFile;
   }
 
   boolean FastAndFurious() {

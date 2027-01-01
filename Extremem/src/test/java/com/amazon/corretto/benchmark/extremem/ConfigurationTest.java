@@ -95,4 +95,11 @@ class ConfigurationTest {
       configure("-dServerThreads=12", "-dServerThreads=15");
     assertEquals(15, config.ServerThreads());
   }
+
+  @Test
+  void exposesDictionarySizeAndFile() {
+    Configuration config = configure("-dDictionarySize=123");
+    assertEquals(123, config.DictionarySize());
+    assertEquals(dictionaryPath, config.DictionaryFile());
+  }
 }

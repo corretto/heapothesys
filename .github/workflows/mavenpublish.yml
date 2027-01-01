@@ -20,5 +20,7 @@ jobs:
       uses: actions/setup-java@v1
       with:
         java-version: 1.8
-    - name: Build with Maven
+    - name: Build HyperAlloc with Maven
       run: mvn -B package --file HyperAlloc/pom.xml
+    - name: Build Extremem with Maven
+      run: mvn -B package --file Extremem/pom.xml
